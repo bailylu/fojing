@@ -27,3 +27,7 @@ node preview.cjs
 ```bash
 npx wrangler deploy
 ```
+
+## 许可
+
+代码采用 [MIT 许可证](LICENSE)。许可证不涵盖视频内容，视频版权归原作者所有。
