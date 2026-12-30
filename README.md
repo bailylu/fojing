@@ -8,6 +8,7 @@
 
 - `public/index.html`：页面和播放逻辑
 - `public/series.js`：讲解目录，每集为 `[YouTube 视频 ID, 标题, 秒数]`
+- `public/manifest.json`、`public/*.png`：安装到桌面用的信息和图标
 - `preview.cjs`：本地预览用，不发布
 - `backup-dusong/`：已下架的读诵版备份，不发布
 - `wrangler.toml`：Cloudflare 部署配置

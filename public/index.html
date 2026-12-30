@@ -2,7 +2,7 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>听佛经</title>
 <meta name="description" content="国语佛经讲解：法师完整讲经系列，收录心经、金刚经、地藏经、楞严经、法华经、华严经等。">
@@ -10,53 +10,107 @@
 <meta property="og:url" content="https://fj.baily.life/">
 <meta property="og:title" content="听佛经">
 <meta property="og:description" content="国语佛经，法师完整讲解">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#2f5545">
+<meta name="apple-mobile-web-app-title" content="听佛经">
 <style>
-  :root { --bg:#f3f1ea; --ink:#26302b; --soft:#5f6b64; --line:#d3d3c6; --on:#2f5545; }
+  :root { --bg:#f3f1ea; --ink:#1d2621; --soft:#46524b; --line:#a9ab9b; --on:#2f5545; }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.5 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif; }
-  main { max-width:920px; margin:0 auto; padding:20px 16px 40px; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:22px/1.5 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:16px 16px 110px; }
   h1, h2 { font-family:"Songti SC","Noto Serif SC",SimSun,serif; margin:0; }
-  h1 { font-size:24px; }
-  h2 { font-size:21px; margin:28px 0 10px; }
-  .screen { position:relative; margin-top:14px; aspect-ratio:16/9; background:#111; border-radius:6px; overflow:hidden; }
+  h1 { font-size:30px; }
+  h2 { font-size:27px; margin:32px 0 12px; scroll-margin-top:12px; }
+  button { font:inherit; color:inherit; background:#fffdf7; border:2px solid var(--line); border-radius:10px; cursor:pointer; touch-action:manipulation; }
+  button:active { background:#dbe5dc; }
+  button:focus-visible, a:focus-visible { outline:4px solid #b9832f; outline-offset:2px; }
+  .main { background:var(--on); border-color:var(--on); color:#fff; font-weight:700; }
+  .main:active { background:#21402f; }
+
+  .stage { margin-top:12px; }
+  .screen { position:relative; aspect-ratio:16/9; background:#111; border-radius:10px; overflow:hidden; }
   iframe { width:100%; height:100%; border:0; display:block; }
-  button { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:6px; cursor:pointer; }
-  button:hover { border-color:var(--on); }
-  button:focus-visible, a:focus-visible { outline:3px solid #b9832f; outline-offset:2px; }
-  .start { position:absolute; inset:0; width:100%; border:0; background:#26302b; color:#f3f1ea; font-size:26px; }
-  .start span { display:inline-block; padding:14px 34px; border:2px solid currentColor; border-radius:999px; }
-  .start:hover span { background:#f3f1ea; color:#26302b; }
-  .start:focus-visible { outline-offset:-6px; }
-  #heading { margin:20px 0 10px; }
+  .start { position:absolute; inset:0; width:100%; padding:12px; border:0; border-radius:0; background:#26302b; color:#fff; }
+  .start:active { background:#1a221e; }
+  .start:focus-visible { outline-offset:-8px; }
+  .start b { display:inline-block; padding:14px 38px; border-radius:999px; background:#fffdf7; color:#1d2621; font-size:32px; }
+  .start span { display:block; margin-top:12px; }
+  .bar { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
+  .bar button { min-height:64px; padding:0 2px; font-weight:700; white-space:nowrap; font-size:clamp(18px,5vw,24px); }
+  .now { margin:14px 0 0; font-weight:700; overflow-wrap:anywhere; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .row button { min-height:64px; }
+  .install { width:100%; min-height:70px; margin-top:10px; }
+
+  body.full { overflow:hidden; }
+  body.full .stage { position:fixed; inset:0; z-index:10; margin:0; display:flex; flex-direction:column; background:#000; }
+  body.full .screen { flex:1; min-height:0; aspect-ratio:auto; border-radius:0; background:#000; }
+  body.full .bar { margin:0; padding:8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); background:#000; }
+  body.full .totop { display:none; }
+
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .grid button { min-height:76px; font-size:26px; font-family:"Songti SC","Noto Serif SC",SimSun,serif; font-weight:700; }
   .grid button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; }
-  .list { max-height:300px; overflow-y:auto; border:1px solid var(--line); border-radius:6px; }
-  .list h3 { position:sticky; top:0; margin:0; padding:8px 16px; background:#e6e4d8; font-size:16px; font-weight:600; }
-  .list button { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:54px; padding:8px 16px; border:0; border-bottom:1px solid var(--line); border-radius:0; text-align:left; }
-  .list button:hover { background:#eae8dd; }
-  .list button:focus-visible { outline-offset:-3px; }
-  .list button[aria-pressed=true] { background:#dbe5dc; font-weight:600; }
+  .list h3 { position:sticky; top:0; margin:0 0 10px; padding:10px 14px; background:#e0ddcd; border-radius:8px; font-size:22px; }
+  .list button { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:70px; margin-bottom:10px; padding:10px 16px; text-align:left; scroll-margin:120px; }
+  .list button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; font-weight:700; }
   .list span { overflow-wrap:anywhere; }
-  .list .time { flex:none; color:var(--soft); font-variant-numeric:tabular-nums; font-weight:400; }
-  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
-  .grid button { min-height:60px; font-size:21px; font-family:"Songti SC","Noto Serif SC",SimSun,serif; font-weight:700; }
-  footer { margin-top:24px; font-size:15px; color:var(--soft); }
+  .list .time { flex:none; color:var(--soft); font-size:19px; font-variant-numeric:tabular-nums; font-weight:400; }
+  .list button[aria-pressed=true] .time { color:#fff; }
+  .totop { position:fixed; z-index:5; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); min-height:64px; padding:0 30px; white-space:nowrap; box-shadow:0 3px 14px #0005; }
+  footer { margin-top:32px; font-size:18px; color:var(--soft); }
   a { color:var(--on); }
-  @media (max-width:520px) { .grid { grid-template-columns:repeat(2,1fr); } }
+
+  .toast { position:fixed; z-index:20; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%); width:max-content; max-width:min(92vw,680px); padding:14px 24px; border:3px solid #fff; border-radius:14px; background:#1c4a37; color:#fff; font-size:25px; font-weight:700; line-height:1.4; text-align:center; pointer-events:none; box-shadow:0 4px 24px #0008; }
+  .mask { position:fixed; z-index:30; inset:0; display:grid; place-items:center; padding:12px; overflow:auto; background:#000a; }
+  .box { width:min(560px,100%); padding:22px; border-radius:16px; background:#fffdf7; }
+  .box h2 { margin:0 0 10px; font-size:29px; }
+  .box p { margin:0 0 20px; font-size:24px; white-space:pre-line; }
+  .box button { display:block; width:100%; min-height:68px; margin-top:12px; font-size:25px; font-weight:700; }
+
+  @media (max-width:800px) { .grid { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:520px) { .grid { grid-template-columns:repeat(2,1fr); } .toast { width:92vw; } }
+  @media (max-height:480px) {
+    body.full .bar button { min-height:52px; }
+    .box { padding:14px 20px; } .box p { margin-bottom:8px; font-size:21px; }
+    .box div { display:flex; flex-direction:row-reverse; gap:12px; } .box button { min-height:58px; }
+  }
 </style>
 </head>
 <body>
-<main>
+<main id="main">
   <h1>听佛经</h1>
-  <div class="screen">
-    <iframe id="player" title="佛经讲解播放器" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen hidden></iframe>
-    <button id="start" class="start"><span>开始播放</span></button>
+  <div class="stage" id="stage">
+    <div class="screen">
+      <iframe id="player" title="佛经讲解播放器" allow="autoplay; encrypted-media; picture-in-picture" hidden></iframe>
+      <button id="start" class="start"><b id="startWord">开始播放</b><span id="startName"></span></button>
+    </div>
+    <div class="bar" id="bar" hidden>
+      <button id="prev">上一集</button>
+      <button id="pause" class="main">暂停</button>
+      <button id="next">下一集</button>
+      <button id="full">全屏</button>
+    </div>
   </div>
+  <p class="now" id="nowLine" hidden></p>
+  <div class="row"><button id="goList">选第几集</button><button id="help">怎么用</button></div>
+  <button id="install" class="install main">安装到桌面</button>
+  <nav id="sutras" aria-label="选择佛经"></nav>
   <h2 id="heading"></h2>
   <div id="list" class="list"></div>
-  <nav id="sutras" aria-label="选择佛经"></nav>
   <footer>视频来自 YouTube，版权归原作者所有。<a id="source" target="_blank" rel="noopener">打开当前视频的原页面</a></footer>
+  <button id="toTop" class="totop main" hidden>回到播放画面</button>
 </main>
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="mask" class="mask" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="boxTitle" aria-describedby="boxText">
+    <h2 id="boxTitle"></h2><p id="boxText"></p>
+    <div><button id="yes" class="main"></button><button id="no"></button></div>
+  </div>
+</div>
 <script src="series.js"></script>
 <script>
 const YT = "https://www.youtube-nocookie.com";
@@ -66,87 +120,259 @@ const clock = s => {
   return (h ? h + ":" + pad(m) : m) + ":" + pad(s % 60);
 };
 const SUTRAS = GROUPS.flatMap(g => g.sutras);
-for (const g of SUTRAS.flatMap(s => s.series)) g.items = g.eps.map(([id, title, sec]) => ({ id, title, time: clock(sec) }));
-
-let now = {};   // 正在播放：{ sutra, series, item }
-
-// auto 为 false 时只显示大按钮，点了才加载播放器。
-function play(sutra, series, item, auto) {
-  setNow(sutra, series, item);
-  const player = $("player"), start = $("start");
-  player.hidden = !auto;
-  start.hidden = auto;
-  if (auto) player.src = `${YT}/embed/${item.id}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
-  else player.removeAttribute("src");
-}
-function setNow(sutra, series, item) {
-  now = { sutra, series, item };
-  started = false;
-  $("source").href = `https://www.youtube.com/watch?v=${item.id}`;
-  document.title = `${sutra.name}讲解 - 听佛经`;
-  history.replaceState(null, "", "#" + sutra.key);
-  for (const b of $("list").querySelectorAll("button")) b.setAttribute("aria-pressed", b.item === item);
-}
-function showSutra(sutra) {
-  $("heading").textContent = sutra.name;
-  for (const b of $("sutras").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.key === sutra.key);
-  $("list").replaceChildren(...sutra.series.flatMap(g => {
-    const h = document.createElement("h3");
-    h.textContent = `${g.by}　${g.note}`;
-    return [h, ...g.items.map(v => {
-      const b = document.createElement("button"), title = document.createElement("span"), time = document.createElement("span");
-      title.textContent = v.title;
-      time.className = "time";
-      time.textContent = v.time;
-      b.append(title, time);
-      b.item = v;
-      b.onclick = () => { play(sutra, g, v, true); toPlayer(); };
-      return b;
-    })];
-  }));
-  $("list").scrollTop = 0;
-}
-function open(sutra, auto) {
-  showSutra(sutra);
-  play(sutra, sutra.series[0], sutra.series[0].items[0], auto);
-}
-function toPlayer() { document.querySelector(".screen").scrollIntoView({ block: "nearest" }); }
-
-$("start").onclick = () => { play(now.sutra, now.series, now.item, true); $("player").focus(); };
-
-// 连续播放：本系列 → 同一部经的下一套 → 下一部经，全部放完回到第一部。
+for (const g of SUTRAS.flatMap(s => s.series)) g.items = g.eps.map(([id, title, sec]) => ({ id, title, sec, time: clock(sec) }));
+// 连续播放顺序：本系列 → 同一部经的下一套 → 下一部经，全部放完回到第一部。
 const QUEUE = SUTRAS.flatMap(sutra => sutra.series.flatMap(series => series.items.map(item => ({ sutra, series, item }))));
-let started = false;   // 当前这集真的播起来过，才认它的“结束”，避免重复通知跳集
-let failed = 0;        // 连续打不开的集数
+const nameOf = q => `《${q.sutra.name}》${q.item.title}`;
 
-const send = msg => $("player").contentWindow.postMessage(JSON.stringify(msg), YT);
-function playNext() {
-  const next = QUEUE[(QUEUE.findIndex(q => q.item === now.item) + 1) % QUEUE.length];
-  if (next.sutra !== now.sutra) showSutra(next.sutra);
-  setNow(next.sutra, next.series, next.item);
-  // 在同一个播放器里换片，手机上不会被拦自动播放，全屏也不会退出。
-  send({ event: "command", func: "loadVideoById", args: [next.item.id] });
-  const row = [...$("list").querySelectorAll("button")].find(b => b.item === next.item);
-  $("list").scrollTop = row.offsetTop - $("list").offsetTop - 60;
+/* ---------- 弹窗提醒 ---------- */
+let toastTimer;
+// ms 为 0 时一直显示，直到下一条提醒。
+function toast(text, ms = 4500) {
+  clearTimeout(toastTimer);
+  $("toast").textContent = text;
+  $("toast").hidden = !text;
+  if (ms) toastTimer = setTimeout(() => { $("toast").hidden = true; }, ms);
 }
+let answer = null, backTo = null;
+function ask({ title, text, yes, no }, onYes, onNo) {
+  if ($("mask").hidden) backTo = document.activeElement;
+  $("boxTitle").textContent = title;
+  $("boxText").textContent = text;
+  $("yes").textContent = yes;
+  $("no").textContent = no || "";
+  $("no").hidden = !no;
+  $("mask").hidden = false;
+  $("main").inert = true;
+  answer = ok => {
+    answer = null;
+    $("mask").hidden = true;
+    $("main").inert = false;
+    backTo?.focus?.({ preventScroll: true });
+    (ok ? onYes : onNo)?.();
+  };
+  $("yes").focus();
+}
+$("yes").onclick = () => answer?.(true);
+$("no").onclick = () => answer?.(false);
+
+/* ---------- 记住听到哪里（只存在本机） ---------- */
+let saved = { last: "", at: {} };
+try { const v = JSON.parse(localStorage.getItem("fojing")); if (v && v.at) saved = v; } catch {}
+function save(t) {
+  saved.last = now.sutra.key;
+  saved.at[now.sutra.key] = { id: now.item.id, t: Math.floor(t) };
+  try { localStorage.setItem("fojing", JSON.stringify(saved)); } catch {}
+}
+function resumeOf(sutra) {
+  const id = saved.at[sutra.key]?.id;
+  return QUEUE.find(q => q.sutra === sutra && q.item.id === id) || QUEUE.find(q => q.sutra === sutra);
+}
+function startAt(q) {
+  const s = saved.at[q.sutra.key];
+  return s?.id === q.item.id && s.t > 10 && s.t < q.item.sec - 30 ? s.t : 0;
+}
+
+/* ---------- 全屏 ---------- */
+// 用网页自己的全屏：按钮留在画面下方，iPhone 不支持系统全屏时也能铺满。
+const root = document.documentElement;
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+function enterFull() {
+  document.body.classList.add("full");
+  $("full").textContent = "退出全屏";
+  if (fsElement()) return;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  try {
+    Promise.resolve(request?.call(root)).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+  } catch {}
+}
+function leaveFull() {
+  document.body.classList.remove("full");
+  $("full").textContent = "全屏";
+  if (fsElement()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  $("stage").scrollIntoView({ block: "nearest" });
+}
+for (const type of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(type, () => {
+  if (!fsElement() && document.body.classList.contains("full")) { leaveFull(); toast("已退出全屏，还在继续播放"); }
+});
+
+/* ---------- 播放 ---------- */
+let now = {};          // 当前这一集：{ sutra, series, item }
+let ready = false;     // 播放器已经打开
+let started = false;   // 当前这集真的播起来过，才认它的“结束”，避免重复通知跳集
+let playing = false;
+let failed = 0;        // 连续打不开的集数
+let savedAt = 0, watchdog;
+
+const PAUSED = "已暂停。想接着听，请点“继续播放”";
+const send = msg => $("player").contentWindow.postMessage(JSON.stringify(msg), YT);
+const command = (func, ...args) => send({ event: "command", func, args });
+
+function setNow(q) {
+  const changed = q.sutra !== now.sutra;
+  now = q;
+  started = playing = false;
+  if (changed) showList(q.sutra);
+  $("nowLine").textContent = `${nameOf(q)}　${q.series.by}`;
+  $("source").href = `https://www.youtube.com/watch?v=${q.item.id}`;
+  document.title = `${q.sutra.name}讲解 - 听佛经`;
+  history.replaceState(null, "", "#" + q.sutra.key);
+  for (const b of $("list").querySelectorAll("button")) b.setAttribute("aria-pressed", b.item === q.item);
+}
+function load(q, message) {
+  const t = startAt(q);
+  setNow(q);
+  save(t);
+  $("start").hidden = true;
+  $("player").hidden = $("bar").hidden = $("nowLine").hidden = false;
+  $("pause").textContent = "暂停";
+  toast(message || `正在打开 ${nameOf(q)}，请稍等`, 0);
+  // 已经打开过就在同一个播放器里换片，手机上不会被拦自动播放，全屏也不会退出。
+  if (ready) command("loadVideoById", q.item.id, t);
+  else $("player").src = `${YT}/embed/${q.item.id}?autoplay=1&playsinline=1&rel=0&fs=0&start=${t}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  clearTimeout(watchdog);
+  watchdog = setTimeout(() => {
+    if (started) return;
+    if (ready) toast("如果还没有声音，请点一下画面中间的播放按钮", 9000);
+    else cannotOpen();
+  }, ready ? 12000 : 20000);
+}
+function cannotOpen() {
+  toast("");
+  clearTimeout(watchdog);
+  ask({ title: "视频打不开", text: "可能是网络断了，或者您所在的地方看不了 YouTube。\n请检查网络，再试一次。", yes: "再试一次", no: "先不听了" },
+    () => { failed = 0; ready = false; playByHand(now); }, leaveFull);
+}
+function playByHand(q) { enterFull(); load(q); }
+function step(n) { return QUEUE[(QUEUE.indexOf(now) + n + QUEUE.length) % QUEUE.length]; }
+
+// 正在听的时候换别的，先问一声，防止误点。
+function choose(q) {
+  if (q === now && started) {
+    enterFull();
+    if (!playing) command("playVideo");
+    return toast(`正在播放 ${nameOf(q)}`);
+  }
+  if (!playing) return playByHand(q);
+  const t = startAt(q);
+  ask({ title: "要换吗？", text: `现在在听：${nameOf(now)}\n换成：${nameOf(q)}${t ? "（接着上次听到的地方）" : ""}`, yes: "换过去", no: "不换，接着听" },
+    () => playByHand(q), () => toast("没有换，接着听"));
+}
+
+$("start").onclick = () => playByHand(now);
+$("prev").onclick = () => { const q = step(-1); enterFull(); load(q, `上一集：${nameOf(q)}`); };
+$("next").onclick = () => { const q = step(1); enterFull(); load(q, `下一集：${nameOf(q)}`); };
+$("pause").onclick = () => {
+  if (playing) { command("pauseVideo"); toast(PAUSED, 0); }
+  else { enterFull(); command("playVideo"); toast("继续播放"); }
+};
+$("full").onclick = () => {
+  if (document.body.classList.contains("full")) { leaveFull(); toast("已退出全屏，可以往下选别的经"); }
+  else { enterFull(); toast("已全屏。要选别的经，请点“退出全屏”"); }
+};
+$("goList").onclick = () => {
+  ($("list").querySelector("[aria-pressed=true]") || $("heading")).scrollIntoView({ block: "center" });
+  toast("点一下想听的那一集就会播放");
+};
+$("toTop").onclick = () => scrollTo(0, 0);
+$("source").onclick = e => {
+  e.preventDefault();
+  const url = e.currentTarget.href;
+  ask({ title: "要离开这里吗？", text: "会打开 YouTube 网站。", yes: "留在这里", no: "去 YouTube" }, null, () => window.open(url, "_blank", "noopener"));
+};
+function showHelp() {
+  const go = !started;
+  ask({ title: "怎么用", text: "1．点“开始播放”，画面会自动变大。\n2．一集放完，自动放下一集，不用管它。\n3．想听别的，先点“退出全屏”，再往下选经。", yes: go ? "知道了，开始听" : "知道了", no: go ? "先自己看看" : "" },
+    () => { if (go) playByHand(now); });
+}
+$("help").onclick = showHelp;
+
+/* ---------- 安装到桌面 ---------- */
+let installer = null;   // Chrome 允许一键安装时给的事件
+const hideInstall = () => { $("install").hidden = true; };
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) hideInstall();
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; });
+addEventListener("appinstalled", () => { hideInstall(); toast("装好了，以后从桌面点“听佛经”就能打开", 7000); });
+$("install").onclick = async () => {
+  if (installer) {
+    const e = installer;
+    installer = null;
+    toast("请在弹出的窗口里点“安装”", 7000);
+    e.prompt();
+    if ((await e.userChoice).outcome !== "accepted") toast("没有安装，网页照样可以听");
+    return;
+  }
+  const ua = navigator.userAgent;
+  const apple = /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  ask({ title: "放到桌面", yes: "知道了", text:
+    /MicroMessenger/.test(ua) ? "微信里不能安装。\n1．点右上角“…”。\n2．选“在浏览器打开”。\n3．再点一次“安装到桌面”。"
+    : apple ? "1．点浏览器上的“分享”按钮（方框加向上箭头）。\n2．选“添加到主屏幕”。\n3．点“添加”。"
+    : /Android/.test(ua) ? "1．点浏览器右上角的三个点。\n2．选“添加到主屏幕”。\n3．如果“安装”不成功，就选“创建快捷方式”，一样能用。"
+    : "请用 Chrome 或 Edge 打开，点地址栏右边的安装图标。" });
+};
+addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (answer) answer(!!$("no").hidden);
+  else if (document.body.classList.contains("full")) $("full").click();
+});
+
 $("player").addEventListener("load", () => {
-  if ($("player").hidden) return;
+  if (!$("player").src) return;
   send({ event: "listening", id: 1 });
-  for (const name of ["onStateChange", "onError"]) send({ event: "command", func: "addEventListener", args: [name] });
+  for (const name of ["onStateChange", "onError"]) command("addEventListener", name);
 });
 addEventListener("message", e => {
   if (e.origin !== YT || e.source !== $("player").contentWindow) return;
   let d; try { d = JSON.parse(e.data); } catch { return; }
+  ready = true;
   if (d.event === "onError") {
-    // 视频被删或打不开就跳过；连着 3 集都不行多半是网络问题，停下来。
-    if (++failed < 3) playNext();
-    return;
+    // 视频被删或打不开就跳过；连着 3 集都不行多半是网络问题，停下来问一声。
+    if (++failed >= 3) return cannotOpen();
+    const q = step(1);
+    return load(q, `这一集打不开，换下一集：${nameOf(q)}`);
   }
   const state = d.event === "onStateChange" ? d.info : d.event === "infoDelivery" ? d.info?.playerState : undefined;
-  if (state === 1) { started = true; failed = 0; }
-  if (state === 0 && started) playNext();
+  if (state === 1) {
+    failed = 0;
+    if (!started) toast(`正在播放 ${nameOf(now)}`);
+    else if (!playing && $("toast").textContent === PAUSED) toast("继续播放");
+    started = playing = true;
+    $("pause").textContent = "暂停";
+  }
+  if (state === 2 && started) {
+    playing = false;
+    $("pause").textContent = "继续播放";
+    // 点画面停住，或手机拦下了自动播放，也说清楚怎么接着听。
+    const q = now;
+    setTimeout(() => { if (now === q && started && !playing) toast(PAUSED, 0); }, 700);
+  }
+  if (state === 0 && started) {
+    const q = step(1);
+    return load(q, `这一集放完了，接着放：${nameOf(q)}`);
+  }
+  const t = d.event === "infoDelivery" ? d.info?.currentTime : 0;
+  if (playing && t && Date.now() - savedAt > 5000) { savedAt = Date.now(); save(t); }
 });
 
+/* ---------- 选经和选集 ---------- */
+function showList(sutra) {
+  $("heading").textContent = `《${sutra.name}》选第几集`;
+  for (const b of $("sutras").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.key === sutra.key);
+  $("list").replaceChildren(...sutra.series.flatMap(series => {
+    const h = document.createElement("h3");
+    h.textContent = `${series.by}　${series.note}`;
+    return [h, ...series.items.map(item => {
+      const b = document.createElement("button"), title = document.createElement("span"), time = document.createElement("span");
+      title.textContent = item.title;
+      time.className = "time";
+      time.textContent = item.time;
+      b.append(title, time);
+      b.item = item;
+      b.onclick = () => choose(QUEUE.find(q => q.item === item));
+      return b;
+    })];
+  }));
+}
 $("sutras").append(...GROUPS.flatMap(g => {
   const h = document.createElement("h2"), grid = document.createElement("div");
   h.textContent = g.name;
@@ -155,14 +381,20 @@ $("sutras").append(...GROUPS.flatMap(g => {
     const b = document.createElement("button");
     b.textContent = s.name;
     b.dataset.key = s.key;
-    b.onclick = () => { open(s, true); toPlayer(); };
+    b.onclick = () => choose(now.sutra === s ? now : resumeOf(s));
     return b;
   }));
   return [h, grid];
 }));
+new IntersectionObserver(([e]) => { $("toTop").hidden = e.isIntersecting; }).observe($("stage"));
+
 function fromHash() {
-  const key = location.hash.slice(1).split("/")[0];
-  open(SUTRAS.find(s => s.key === key) || SUTRAS[0], false);
+  if (!$("player").hidden) return;
+  const key = location.hash.slice(1).split("/")[0] || saved.last;
+  const q = resumeOf(SUTRAS.find(s => s.key === key) || SUTRAS[0]);
+  setNow(q);
+  $("startWord").textContent = saved.at[q.sutra.key] ? "接着上次听" : "开始播放";
+  $("startName").textContent = nameOf(q);
 }
 addEventListener("hashchange", fromHash);
 fromHash();
