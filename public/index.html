@@ -41,9 +41,6 @@
   .bar { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
   .bar button { min-height:64px; padding:0 2px; font-weight:700; white-space:nowrap; font-size:clamp(18px,5vw,24px); }
   .now { margin:14px 0 0; font-weight:700; overflow-wrap:anywhere; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
-  .row button { min-height:64px; }
-  .install { width:100%; min-height:70px; margin-top:10px; }
 
   body.full { overflow:hidden; }
   body.full .stage { position:fixed; inset:0; z-index:10; margin:0; display:flex; flex-direction:column; background:#000; }
@@ -96,8 +93,6 @@
     </div>
   </div>
   <p class="now" id="nowLine" hidden></p>
-  <div class="row"><button id="goList">选第几集</button><button id="help">怎么用</button></div>
-  <button id="install" class="install main">安装到桌面</button>
   <nav id="sutras" aria-label="选择佛经"></nav>
   <h2 id="heading"></h2>
   <div id="list" class="list"></div>
@@ -270,45 +265,11 @@ $("full").onclick = () => {
   if (document.body.classList.contains("full")) { leaveFull(); toast("已退出全屏，可以往下选别的经"); }
   else { enterFull(); toast("已全屏。要选别的经，请点“退出全屏”"); }
 };
-$("goList").onclick = () => {
-  ($("list").querySelector("[aria-pressed=true]") || $("heading")).scrollIntoView({ block: "center" });
-  toast("点一下想听的那一集就会播放");
-};
 $("toTop").onclick = () => scrollTo(0, 0);
 $("source").onclick = e => {
   e.preventDefault();
   const url = e.currentTarget.href;
   ask({ title: "要离开这里吗？", text: "会打开 YouTube 网站。", yes: "留在这里", no: "去 YouTube" }, null, () => window.open(url, "_blank", "noopener"));
-};
-function showHelp() {
-  const go = !started;
-  ask({ title: "怎么用", text: "1．点“开始播放”，画面会自动变大。\n2．一集放完，自动放下一集，不用管它。\n3．想听别的，先点“退出全屏”，再往下选经。", yes: go ? "知道了，开始听" : "知道了", no: go ? "先自己看看" : "" },
-    () => { if (go) playByHand(now); });
-}
-$("help").onclick = showHelp;
-
-/* ---------- 安装到桌面 ---------- */
-let installer = null;   // Chrome 允许一键安装时给的事件
-const hideInstall = () => { $("install").hidden = true; };
-if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) hideInstall();
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; });
-addEventListener("appinstalled", () => { hideInstall(); toast("装好了，以后从桌面点“听佛经”就能打开", 7000); });
-$("install").onclick = async () => {
-  if (installer) {
-    const e = installer;
-    installer = null;
-    toast("请在弹出的窗口里点“安装”", 7000);
-    e.prompt();
-    if ((await e.userChoice).outcome !== "accepted") toast("没有安装，网页照样可以听");
-    return;
-  }
-  const ua = navigator.userAgent;
-  const apple = /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  ask({ title: "放到桌面", yes: "知道了", text:
-    /MicroMessenger/.test(ua) ? "微信里不能安装。\n1．点右上角“…”。\n2．选“在浏览器打开”。\n3．再点一次“安装到桌面”。"
-    : apple ? "1．点浏览器上的“分享”按钮（方框加向上箭头）。\n2．选“添加到主屏幕”。\n3．点“添加”。"
-    : /Android/.test(ua) ? "1．点浏览器右上角的三个点。\n2．选“添加到主屏幕”。\n3．如果“安装”不成功，就选“创建快捷方式”，一样能用。"
-    : "请用 Chrome 或 Edge 打开，点地址栏右边的安装图标。" });
 };
 addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
