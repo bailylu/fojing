@@ -51,13 +51,11 @@
   .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
   .grid button { min-height:76px; font-size:26px; font-family:"Songti SC","Noto Serif SC",SimSun,serif; font-weight:700; }
   .grid button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; }
-  .list { position:relative; max-height:400px; overflow-y:auto; padding:0 10px; border:2px solid var(--line); border-radius:10px; background:#eae7da; }
+  .list { position:relative; max-height:460px; overflow-y:auto; padding:0 10px; border:2px solid var(--line); border-radius:10px; background:#eae7da; }
   .list h3 { position:sticky; top:0; z-index:1; margin:0 -10px 10px; padding:10px 16px; background:#dcd8c5; font-size:22px; }
-  .list button { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:70px; margin-bottom:10px; padding:10px 16px; text-align:left; }
+  .eps { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--w)),1fr)); gap:10px; margin-bottom:10px; }
+  .list button { min-height:68px; padding:8px 10px; overflow-wrap:anywhere; }
   .list button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; font-weight:700; }
-  .list span { overflow-wrap:anywhere; }
-  .list .time { flex:none; color:var(--soft); font-size:19px; font-variant-numeric:tabular-nums; font-weight:400; }
-  .list button[aria-pressed=true] .time { color:#fff; }
   .totop { position:fixed; z-index:5; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); min-height:64px; padding:0 30px; white-space:nowrap; box-shadow:0 3px 14px #0005; }
   footer { margin-top:32px; font-size:18px; color:var(--soft); }
   a { color:var(--on); }
@@ -111,12 +109,8 @@
 <script>
 const YT = "https://www.youtube-nocookie.com";
 const $ = id => document.getElementById(id);
-const clock = s => {
-  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), pad = n => String(n).padStart(2, "0");
-  return (h ? h + ":" + pad(m) : m) + ":" + pad(s % 60);
-};
 const SUTRAS = GROUPS.flatMap(g => g.sutras);
-for (const g of SUTRAS.flatMap(s => s.series)) g.items = g.eps.map(([id, title, sec]) => ({ id, title, sec, time: clock(sec) }));
+for (const g of SUTRAS.flatMap(s => s.series)) g.items = g.eps.map(([id, title, sec]) => ({ id, title, sec }));
 // 连续播放顺序：本系列 → 同一部经的下一套 → 下一部经，全部放完回到第一部。
 const QUEUE = SUTRAS.flatMap(sutra => sutra.series.flatMap(series => series.items.map(item => ({ sutra, series, item }))));
 const nameOf = q => `《${q.sutra.name}》${q.item.title}`;
@@ -325,16 +319,19 @@ function showList(sutra) {
   $("list").replaceChildren(...sutra.series.flatMap(series => {
     const h = document.createElement("h3");
     h.textContent = `${series.by}　${series.note}`;
-    return [h, ...series.items.map(item => {
-      const b = document.createElement("button"), title = document.createElement("span"), time = document.createElement("span");
-      title.textContent = item.title;
-      time.className = "time";
-      time.textContent = item.time;
-      b.append(title, time);
+    const eps = document.createElement("div");
+    eps.className = "eps";
+    // 格子宽度按这一套里最长的标题定，短的一行排好几个，长的不挤。
+    const em = Math.max(...series.items.map(v => [...v.title].reduce((n, c) => n + (c < "\u0100" ? 0.6 : 1), 0)));
+    eps.style.setProperty("--w", `calc(${em.toFixed(1)}em + 26px)`);
+    eps.append(...series.items.map(item => {
+      const b = document.createElement("button");
+      b.textContent = item.title;
       b.item = item;
       b.onclick = () => choose(QUEUE.find(q => q.item === item));
       return b;
-    })];
+    }));
+    return [h, eps];
   }));
 }
 $("sutras").append(...GROUPS.flatMap(g => {
