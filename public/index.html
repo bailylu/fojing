@@ -51,8 +51,9 @@
   .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
   .grid button { min-height:76px; font-size:26px; font-family:"Songti SC","Noto Serif SC",SimSun,serif; font-weight:700; }
   .grid button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; }
-  .list h3 { position:sticky; top:0; margin:0 0 10px; padding:10px 14px; background:#e0ddcd; border-radius:8px; font-size:22px; }
-  .list button { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:70px; margin-bottom:10px; padding:10px 16px; text-align:left; scroll-margin:120px; }
+  .list { position:relative; max-height:400px; overflow-y:auto; padding:0 10px; border:2px solid var(--line); border-radius:10px; background:#eae7da; }
+  .list h3 { position:sticky; top:0; z-index:1; margin:0 -10px 10px; padding:10px 16px; background:#dcd8c5; font-size:22px; }
+  .list button { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:70px; margin-bottom:10px; padding:10px 16px; text-align:left; }
   .list button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; font-weight:700; }
   .list span { overflow-wrap:anywhere; }
   .list .time { flex:none; color:var(--soft); font-size:19px; font-variant-numeric:tabular-nums; font-weight:400; }
@@ -93,9 +94,9 @@
     </div>
   </div>
   <p class="now" id="nowLine" hidden></p>
-  <nav id="sutras" aria-label="选择佛经"></nav>
   <h2 id="heading"></h2>
   <div id="list" class="list"></div>
+  <nav id="sutras" aria-label="选择佛经"></nav>
   <footer>视频来自 YouTube，版权归原作者所有。<a id="source" target="_blank" rel="noopener">打开当前视频的原页面</a></footer>
   <button id="toTop" class="totop main" hidden>回到播放画面</button>
 </main>
@@ -213,6 +214,8 @@ function setNow(q) {
   document.title = `${q.sutra.name}讲解 - 听佛经`;
   history.replaceState(null, "", "#" + q.sutra.key);
   for (const b of $("list").querySelectorAll("button")) b.setAttribute("aria-pressed", b.item === q.item);
+  const row = $("list").querySelector("[aria-pressed=true]");
+  $("list").scrollTop = row.offsetTop - $("list").querySelector("h3").offsetHeight - 10;
 }
 function load(q, message) {
   const t = startAt(q);
