@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>听佛经</title>
+<title>周淑芳学佛堂</title>
 <meta name="description" content="国语佛经讲解：法师完整讲经系列，收录心经、金刚经、地藏经、楞严经、法华经、华严经等。">
 <link rel="canonical" href="https://fj.baily.life/">
 <meta property="og:url" content="https://fj.baily.life/">
-<meta property="og:title" content="听佛经">
+<meta property="og:title" content="周淑芳学佛堂">
 <meta property="og:description" content="国语佛经，法师完整讲解">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#2f5545">
-<meta name="apple-mobile-web-app-title" content="听佛经">
+<meta name="apple-mobile-web-app-title" content="周淑芳学佛堂">
 <style>
   :root { --bg:#f3f1ea; --ink:#1d2621; --soft:#46524b; --line:#a9ab9b; --on:#2f5545; }
   * { box-sizing:border-box; }
@@ -62,7 +62,7 @@
   footer { margin-top:32px; font-size:18px; color:var(--soft); }
   a { color:var(--on); }
 
-  .toast { position:fixed; z-index:20; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%); width:max-content; max-width:min(92vw,680px); padding:14px 24px; border:3px solid #fff; border-radius:14px; background:#1c4a37; color:#fff; font-size:25px; font-weight:700; line-height:1.4; text-align:center; pointer-events:none; box-shadow:0 4px 24px #0008; }
+  .toast { position:fixed; z-index:20; left:50%; bottom:calc(92px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:max-content; max-width:min(92vw,680px); padding:10px 20px; border:3px solid #fff; border-radius:14px; background:#1c4a37; color:#fff; font-size:23px; font-weight:700; line-height:1.4; text-align:center; pointer-events:none; box-shadow:0 4px 24px #0008; }
   .mask { position:fixed; z-index:30; inset:0; display:grid; place-items:center; padding:12px; overflow:auto; background:#000a; }
   .box { width:min(560px,100%); padding:22px; border-radius:16px; background:#fffdf7; }
   .box h2 { margin:0 0 10px; font-size:29px; }
@@ -70,9 +70,10 @@
   .box button { display:block; width:100%; min-height:68px; margin-top:12px; font-size:25px; font-weight:700; }
 
   @media (max-width:800px) { .grid { grid-template-columns:repeat(3,1fr); } }
-  @media (max-width:520px) { .grid { grid-template-columns:repeat(2,1fr); } .toast { width:92vw; } }
+  @media (max-width:520px) { .grid { grid-template-columns:repeat(2,1fr); } .toast { font-size:21px; } }
   @media (max-height:480px) {
     body.full .bar button { min-height:52px; }
+    body.full .toast { top:8px; bottom:auto; padding:5px 18px; font-size:19px; border-width:2px; }
     .box { padding:14px 20px; } .box p { margin-bottom:8px; font-size:21px; }
     .box div { display:flex; flex-direction:row-reverse; gap:12px; } .box button { min-height:58px; }
   }
@@ -80,7 +81,7 @@
 </head>
 <body>
 <main id="main">
-  <h1>听佛经</h1>
+  <h1>周淑芳学佛堂</h1>
   <div class="stage" id="stage">
     <div class="screen">
       <iframe id="player" title="佛经讲解播放器" allow="autoplay; encrypted-media; picture-in-picture" hidden></iframe>
@@ -196,7 +197,7 @@ let playing = false;
 let failed = 0;        // 连续打不开的集数
 let savedAt = 0, watchdog;
 
-const PAUSED = "已暂停。想接着听，请点“继续播放”";
+const PAUSED = "已暂停，点“继续播放”接着听";
 const send = msg => $("player").contentWindow.postMessage(JSON.stringify(msg), YT);
 const command = (func, ...args) => send({ event: "command", func, args });
 
@@ -207,7 +208,7 @@ function setNow(q) {
   if (changed) showList(q.sutra);
   $("nowLine").textContent = `${nameOf(q)}　${q.series.by}`;
   $("source").href = `https://www.youtube.com/watch?v=${q.item.id}`;
-  document.title = `${q.sutra.name}讲解 - 听佛经`;
+  document.title = `${q.sutra.name}讲解 - 周淑芳学佛堂`;
   history.replaceState(null, "", "#" + q.sutra.key);
   for (const b of $("list").querySelectorAll("button")) b.setAttribute("aria-pressed", b.item === q.item);
   const row = $("list").querySelector("[aria-pressed=true]");
@@ -257,7 +258,7 @@ $("start").onclick = () => playByHand(now);
 $("prev").onclick = () => { const q = step(-1); enterFull(); load(q, `上一集：${nameOf(q)}`); };
 $("next").onclick = () => { const q = step(1); enterFull(); load(q, `下一集：${nameOf(q)}`); };
 $("pause").onclick = () => {
-  if (playing) { command("pauseVideo"); toast(PAUSED, 0); }
+  if (playing) { command("pauseVideo"); toast(PAUSED); }
   else { enterFull(); command("playVideo"); toast("继续播放"); }
 };
 $("full").onclick = () => {
@@ -304,7 +305,7 @@ addEventListener("message", e => {
     $("pause").textContent = "继续播放";
     // 点画面停住，或手机拦下了自动播放，也说清楚怎么接着听。
     const q = now;
-    setTimeout(() => { if (now === q && started && !playing) toast(PAUSED, 0); }, 700);
+    setTimeout(() => { if (now === q && started && !playing) toast(PAUSED); }, 700);
   }
   if (state === 0 && started) {
     const q = step(1);
