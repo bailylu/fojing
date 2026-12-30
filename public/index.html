@@ -50,7 +50,7 @@
 
   .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
   .grid button { display:flex; flex-direction:column; padding:0; overflow:hidden; font-size:26px; font-family:"Songti SC","Noto Serif SC",SimSun,serif; font-weight:700; }
-  .grid img { display:block; width:100%; aspect-ratio:320/220; }
+  .grid img { display:block; width:100%; aspect-ratio:5/6; background:#d9d2bd; }
   .grid span { width:100%; padding:7px 4px; }
   .grid button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; box-shadow:0 0 0 4px var(--on); }
   .list { position:relative; max-height:460px; overflow-y:auto; padding:0 10px; border:2px solid var(--line); border-radius:10px; background:#eae7da; }
@@ -98,7 +98,7 @@
   <h2 id="heading"></h2>
   <div id="list" class="list"></div>
   <nav id="sutras" aria-label="选择佛经"></nav>
-  <footer>视频来自 YouTube，版权归原作者所有。<a id="source" target="_blank" rel="noopener">打开当前视频的原页面</a></footer>
+  <footer>视频来自 YouTube，版权归原作者所有。佛菩萨画像来自各博物馆公开馆藏。<a id="source" target="_blank" rel="noopener">打开当前视频的原页面</a></footer>
   <button id="toTop" class="totop main" hidden>回到播放画面</button>
 </main>
 <div id="toast" class="toast" role="status" hidden></div>
@@ -344,7 +344,8 @@ $("sutras").append(...GROUPS.flatMap(g => {
   grid.append(...g.sutras.map(s => {
     const b = document.createElement("button");
     const img = document.createElement("img"), name = document.createElement("span");
-    img.src = `pics/${s.key}.svg`;
+    img.src = `pics/${s.key}.jpg`;
+    img.loading = "lazy";
     img.alt = "";
     name.textContent = s.name;
     b.append(img, name);

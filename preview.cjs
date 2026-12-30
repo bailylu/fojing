@@ -1,6 +1,6 @@
 // 仅供本地预览，部署时不需要。
 const http = require("http"), fs = require("fs"), path = require("path");
-const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg" };
 http.createServer((req, res) => {
   const name = path.posix.normalize(req.url.split("?")[0]).slice(1) || "index.html";
   const file = path.join(__dirname, "public", name), type = types[path.extname(name)];
