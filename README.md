@@ -1,0 +1,29 @@
+# 听佛经
+
+国语佛经讲解的聚合播放站：<https://fj.baily.life>
+
+18 部经咒、1278 集法师讲解，自动连播，全部放完后从头循环。视频通过 YouTube 官方播放器嵌入，版权归原作者所有，本仓库不含视频文件。
+
+## 文件
+
+- `public/index.html`：页面和播放逻辑
+- `public/series.js`：讲解目录，每集为 `[YouTube 视频 ID, 标题, 秒数]`
+- `preview.cjs`：本地预览用，不发布
+- `backup-dusong/`：已下架的读诵版备份，不发布
+- `wrangler.toml`：Cloudflare 部署配置
+
+## 本地预览
+
+```bash
+node preview.cjs
+```
+
+打开 <http://localhost:8877>。
+
+## 发布
+
+只会发布 `public/`，需要先登录 Cloudflare：
+
+```bash
+npx wrangler deploy
+```

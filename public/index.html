@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>听佛经</title>
+<meta name="description" content="国语佛经讲解：法师完整讲经系列，收录心经、金刚经、地藏经、楞严经、法华经、华严经等。">
+<link rel="canonical" href="https://fj.baily.life/">
+<meta property="og:url" content="https://fj.baily.life/">
+<meta property="og:title" content="听佛经">
+<meta property="og:description" content="国语佛经，法师完整讲解">
+<style>
+  :root { --bg:#f3f1ea; --ink:#26302b; --soft:#5f6b64; --line:#d3d3c6; --on:#2f5545; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.5 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:20px 16px 40px; }
+  h1, h2 { font-family:"Songti SC","Noto Serif SC",SimSun,serif; margin:0; }
+  h1 { font-size:24px; }
+  h2 { font-size:21px; margin:28px 0 10px; }
+  .screen { position:relative; margin-top:14px; aspect-ratio:16/9; background:#111; border-radius:6px; overflow:hidden; }
+  iframe { width:100%; height:100%; border:0; display:block; }
+  button { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--on); }
+  button:focus-visible, a:focus-visible { outline:3px solid #b9832f; outline-offset:2px; }
+  .start { position:absolute; inset:0; width:100%; border:0; background:#26302b; color:#f3f1ea; font-size:26px; }
+  .start span { display:inline-block; padding:14px 34px; border:2px solid currentColor; border-radius:999px; }
+  .start:hover span { background:#f3f1ea; color:#26302b; }
+  .start:focus-visible { outline-offset:-6px; }
+  #heading { margin:20px 0 10px; }
+  .grid button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; }
+  .list { max-height:300px; overflow-y:auto; border:1px solid var(--line); border-radius:6px; }
+  .list h3 { position:sticky; top:0; margin:0; padding:8px 16px; background:#e6e4d8; font-size:16px; font-weight:600; }
+  .list button { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:54px; padding:8px 16px; border:0; border-bottom:1px solid var(--line); border-radius:0; text-align:left; }
+  .list button:hover { background:#eae8dd; }
+  .list button:focus-visible { outline-offset:-3px; }
+  .list button[aria-pressed=true] { background:#dbe5dc; font-weight:600; }
+  .list span { overflow-wrap:anywhere; }
+  .list .time { flex:none; color:var(--soft); font-variant-numeric:tabular-nums; font-weight:400; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .grid button { min-height:60px; font-size:21px; font-family:"Songti SC","Noto Serif SC",SimSun,serif; font-weight:700; }
+  footer { margin-top:24px; font-size:15px; color:var(--soft); }
+  a { color:var(--on); }
+  @media (max-width:520px) { .grid { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>听佛经</h1>
+  <div class="screen">
+    <iframe id="player" title="佛经讲解播放器" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen hidden></iframe>
+    <button id="start" class="start"><span>开始播放</span></button>
+  </div>
+  <h2 id="heading"></h2>
+  <div id="list" class="list"></div>
+  <nav id="sutras" aria-label="选择佛经"></nav>
+  <footer>视频来自 YouTube，版权归原作者所有。<a id="source" target="_blank" rel="noopener">打开当前视频的原页面</a></footer>
+</main>
+<script src="series.js"></script>
+<script>
+const YT = "https://www.youtube-nocookie.com";
+const $ = id => document.getElementById(id);
+const clock = s => {
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), pad = n => String(n).padStart(2, "0");
+  return (h ? h + ":" + pad(m) : m) + ":" + pad(s % 60);
+};
+const SUTRAS = GROUPS.flatMap(g => g.sutras);
+for (const g of SUTRAS.flatMap(s => s.series)) g.items = g.eps.map(([id, title, sec]) => ({ id, title, time: clock(sec) }));
+
+let now = {};   // 正在播放：{ sutra, series, item }
+
+// auto 为 false 时只显示大按钮，点了才加载播放器。
+function play(sutra, series, item, auto) {
+  setNow(sutra, series, item);
+  const player = $("player"), start = $("start");
+  player.hidden = !auto;
+  start.hidden = auto;
+  if (auto) player.src = `${YT}/embed/${item.id}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  else player.removeAttribute("src");
+}
+function setNow(sutra, series, item) {
+  now = { sutra, series, item };
+  started = false;
+  $("source").href = `https://www.youtube.com/watch?v=${item.id}`;
+  document.title = `${sutra.name}讲解 - 听佛经`;
+  history.replaceState(null, "", "#" + sutra.key);
+  for (const b of $("list").querySelectorAll("button")) b.setAttribute("aria-pressed", b.item === item);
+}
+function showSutra(sutra) {
+  $("heading").textContent = sutra.name;
+  for (const b of $("sutras").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.key === sutra.key);
+  $("list").replaceChildren(...sutra.series.flatMap(g => {
+    const h = document.createElement("h3");
+    h.textContent = `${g.by}　${g.note}`;
+    return [h, ...g.items.map(v => {
+      const b = document.createElement("button"), title = document.createElement("span"), time = document.createElement("span");
+      title.textContent = v.title;
+      time.className = "time";
+      time.textContent = v.time;
+      b.append(title, time);
+      b.item = v;
+      b.onclick = () => { play(sutra, g, v, true); toPlayer(); };
+      return b;
+    })];
+  }));
+  $("list").scrollTop = 0;
+}
+function open(sutra, auto) {
+  showSutra(sutra);
+  play(sutra, sutra.series[0], sutra.series[0].items[0], auto);
+}
+function toPlayer() { document.querySelector(".screen").scrollIntoView({ block: "nearest" }); }
+
+$("start").onclick = () => { play(now.sutra, now.series, now.item, true); $("player").focus(); };
+
+// 连续播放：本系列 → 同一部经的下一套 → 下一部经，全部放完回到第一部。
+const QUEUE = SUTRAS.flatMap(sutra => sutra.series.flatMap(series => series.items.map(item => ({ sutra, series, item }))));
+let started = false;   // 当前这集真的播起来过，才认它的“结束”，避免重复通知跳集
+let failed = 0;        // 连续打不开的集数
+
+const send = msg => $("player").contentWindow.postMessage(JSON.stringify(msg), YT);
+function playNext() {
+  const next = QUEUE[(QUEUE.findIndex(q => q.item === now.item) + 1) % QUEUE.length];
+  if (next.sutra !== now.sutra) showSutra(next.sutra);
+  setNow(next.sutra, next.series, next.item);
+  // 在同一个播放器里换片，手机上不会被拦自动播放，全屏也不会退出。
+  send({ event: "command", func: "loadVideoById", args: [next.item.id] });
+  const row = [...$("list").querySelectorAll("button")].find(b => b.item === next.item);
+  $("list").scrollTop = row.offsetTop - $("list").offsetTop - 60;
+}
+$("player").addEventListener("load", () => {
+  if ($("player").hidden) return;
+  send({ event: "listening", id: 1 });
+  for (const name of ["onStateChange", "onError"]) send({ event: "command", func: "addEventListener", args: [name] });
+});
+addEventListener("message", e => {
+  if (e.origin !== YT || e.source !== $("player").contentWindow) return;
+  let d; try { d = JSON.parse(e.data); } catch { return; }
+  if (d.event === "onError") {
+    // 视频被删或打不开就跳过；连着 3 集都不行多半是网络问题，停下来。
+    if (++failed < 3) playNext();
+    return;
+  }
+  const state = d.event === "onStateChange" ? d.info : d.event === "infoDelivery" ? d.info?.playerState : undefined;
+  if (state === 1) { started = true; failed = 0; }
+  if (state === 0 && started) playNext();
+});
+
+$("sutras").append(...GROUPS.flatMap(g => {
+  const h = document.createElement("h2"), grid = document.createElement("div");
+  h.textContent = g.name;
+  grid.className = "grid";
+  grid.append(...g.sutras.map(s => {
+    const b = document.createElement("button");
+    b.textContent = s.name;
+    b.dataset.key = s.key;
+    b.onclick = () => { open(s, true); toPlayer(); };
+    return b;
+  }));
+  return [h, grid];
+}));
+function fromHash() {
+  const key = location.hash.slice(1).split("/")[0];
+  open(SUTRAS.find(s => s.key === key) || SUTRAS[0], false);
+}
+addEventListener("hashchange", fromHash);
+fromHash();
+</script>
+</body>
+</html>

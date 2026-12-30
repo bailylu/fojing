@@ -1,0 +1,11 @@
+# 纯静态站，只发布 public/。
+name = "fojing"
+account_id = "f8b7a428838ed057928d6939eebb234f"
+compatibility_date = "2026-07-01"
+workers_dev = false
+preview_urls = false
+
+routes = [{ pattern = "fj.baily.life", custom_domain = true }]
+
+[assets]
+directory = "./public"

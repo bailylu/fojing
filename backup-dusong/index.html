@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>听佛经</title>
+<meta name="description" content="打开就能听的国语佛经：完整读诵与法师讲解，收录心经、金刚经、地藏经、楞严经、法华经、华严经等。">
+<link rel="canonical" href="https://fj.baily.life/">
+<meta property="og:url" content="https://fj.baily.life/">
+<meta property="og:title" content="听佛经">
+<meta property="og:description" content="国语佛经完整读诵与法师讲解">
+<style>
+  :root { --bg:#f3f1ea; --ink:#26302b; --soft:#5f6b64; --line:#d3d3c6; --on:#2f5545; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.5 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:20px 16px 40px; }
+  h1, h2 { font-family:"Songti SC","Noto Serif SC",SimSun,serif; margin:0; }
+  h1 { font-size:24px; }
+  h2 { font-size:21px; margin:28px 0 10px; }
+  .screen { position:relative; margin-top:14px; aspect-ratio:16/9; background:#111; border-radius:6px; overflow:hidden; }
+  iframe { width:100%; height:100%; border:0; display:block; }
+  button { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--on); }
+  button:focus-visible, a:focus-visible { outline:3px solid #b9832f; outline-offset:2px; }
+  .start { position:absolute; inset:0; width:100%; border:0; background:#26302b; color:#f3f1ea; font-size:26px; }
+  .start span { display:inline-block; padding:14px 34px; border:2px solid currentColor; border-radius:999px; }
+  .start:hover span { background:#f3f1ea; color:#26302b; }
+  .start:focus-visible { outline-offset:-6px; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 10px; }
+  .head h2 { margin:0; }
+  .kinds { display:flex; gap:8px; }
+  .kinds button { min-height:48px; padding:0 20px; }
+  .kinds button[aria-pressed=true], .grid button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; }
+  .list { max-height:300px; overflow-y:auto; border:1px solid var(--line); border-radius:6px; }
+  .list h3 { position:sticky; top:0; margin:0; padding:8px 16px; background:#e6e4d8; font-size:16px; font-weight:600; }
+  .list button { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:54px; padding:8px 16px; border:0; border-bottom:1px solid var(--line); border-radius:0; text-align:left; }
+  .list button:hover { background:#eae8dd; }
+  .list button:focus-visible { outline-offset:-3px; }
+  .list button[aria-pressed=true] { background:#dbe5dc; font-weight:600; }
+  .list span { overflow-wrap:anywhere; }
+  .list small { display:block; color:var(--soft); font-size:15px; font-weight:400; }
+  .list .time { flex:none; color:var(--soft); font-variant-numeric:tabular-nums; font-weight:400; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .grid button { min-height:60px; font-size:21px; font-family:"Songti SC","Noto Serif SC",SimSun,serif; font-weight:700; }
+  footer { margin-top:24px; font-size:15px; color:var(--soft); }
+  a { color:var(--on); }
+  @media (max-width:520px) { .grid { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>听佛经</h1>
+  <div class="screen">
+    <iframe id="player" title="佛经播放器" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen hidden></iframe>
+    <button id="start" class="start"><span>开始播放</span></button>
+  </div>
+  <div class="head"><h2 id="heading"></h2><div id="kinds" class="kinds" role="group" aria-label="读诵或讲解"></div></div>
+  <div id="list" class="list"></div>
+  <nav id="sutras" aria-label="选择佛经"></nav>
+  <footer>视频来自哔哩哔哩和 YouTube，版权归原作者所有。<a id="source" target="_blank" rel="noopener">打开当前视频的原页面</a></footer>
+</main>
+<script src="videos.js"></script>
+<script src="series.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const clock = s => {
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), pad = n => String(n).padStart(2, "0");
+  return (h ? h + ":" + pad(m) : m) + ":" + pad(s % 60);
+};
+
+// 统一成：经 → 组（读诵/讲解）→ 视频。seq 表示同组可连续播放。
+for (const s of SUTRAS) {
+  const yt = (SERIES[s.key] || []).map(g => ({
+    kind: g.kind, name: `${g.by}　${g.note}`, seq: true,
+    items: g.eps.map(([yt, title, sec]) => ({ yt, title, time: clock(sec) })),
+  }));
+  const bili = s.videos.length ? [{ kind: "读诵", name: "", items: s.videos }] : [];
+  s.groups = [...bili, ...yt];
+  s.kinds = ["读诵", "讲解"].filter(k => s.groups.some(g => g.kind === k));
+}
+
+let now = {};   // 正在播放：{ sutra, group, item }
+
+function embedUrl(v) {
+  return v.yt
+    ? `https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`
+    : `https://player.bilibili.com/player.html?isOutside=true&bvid=${v.id}&p=${v.p || 1}&danmaku=0&autoplay=1`;
+}
+function pageUrl(v) {
+  return v.yt ? `https://www.youtube.com/watch?v=${v.yt}` : `https://www.bilibili.com/video/${v.id}/?p=${v.p || 1}`;
+}
+
+// auto 为 false 时只显示大按钮：B 站播放器未播放时，点画面会跳去 B 站。
+function play(sutra, group, item, auto) {
+  now = { sutra, group, item };
+  const player = $("player"), start = $("start");
+  player.hidden = !auto;
+  start.hidden = auto;
+  if (auto) player.src = embedUrl(item); else player.removeAttribute("src");
+  $("source").href = pageUrl(item);
+  document.title = `${sutra.name} ${group.kind} - 听佛经`;
+  history.replaceState(null, "", "#" + sutra.key + (group.kind === "讲解" ? "/jiangjie" : ""));
+  mark();
+}
+function mark() {
+  for (const b of $("list").querySelectorAll("button")) b.setAttribute("aria-pressed", b.item === now.item);
+}
+function show(sutra, kind) {
+  $("heading").textContent = sutra.name;
+  for (const b of $("sutras").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.key === sutra.key);
+  $("kinds").replaceChildren(...sutra.kinds.map(k => {
+    const b = document.createElement("button");
+    b.textContent = k;
+    b.setAttribute("aria-pressed", k === kind);
+    b.onclick = () => { open(sutra, k, true); $("kinds").children[sutra.kinds.indexOf(k)].focus({ preventScroll: true }); };
+    return b;
+  }));
+  $("list").replaceChildren(...sutra.groups.filter(g => g.kind === kind).flatMap(g => {
+    const rows = g.items.map(v => {
+      const b = document.createElement("button"), left = document.createElement("span"), time = document.createElement("span");
+      left.append(v.title);
+      if (v.by) { const by = document.createElement("small"); by.textContent = "UP 主：" + v.by; left.append(by); }
+      time.className = "time"; time.textContent = v.time;
+      b.append(left, time);
+      b.item = v;
+      b.onclick = () => { play(sutra, g, v, true); toPlayer(); };
+      return b;
+    });
+    if (!g.name) return rows;
+    const h = document.createElement("h3");
+    h.textContent = g.name;
+    return [h, ...rows];
+  }));
+  $("list").scrollTop = 0;
+}
+function open(sutra, kind, auto) {
+  kind = sutra.kinds.includes(kind) ? kind : sutra.kinds[0];
+  const group = sutra.groups.find(g => g.kind === kind);
+  show(sutra, kind);
+  play(sutra, group, group.items[0], auto);
+}
+function toPlayer() { document.querySelector(".screen").scrollIntoView({ block: "nearest" }); }
+
+$("start").onclick = () => { play(now.sutra, now.group, now.item, true); $("player").focus(); };
+
+// YouTube 播完一集（状态 0）自动接下一集。
+$("player").addEventListener("load", () => {
+  if (now.item?.yt && !$("player").hidden) $("player").contentWindow.postMessage('{"event":"listening","id":1}', "https://www.youtube-nocookie.com");
+});
+addEventListener("message", e => {
+  if (e.origin !== "https://www.youtube-nocookie.com" || e.source !== $("player").contentWindow || !now.item?.yt) return;
+  let d; try { d = JSON.parse(e.data); } catch { return; }
+  const ended = (d.event === "onStateChange" && d.info === 0) || (d.event === "infoDelivery" && d.info?.playerState === 0);
+  if (!ended || (d.info?.videoData && d.info.videoData.video_id !== now.item.yt)) return;
+  const next = now.group.items[now.group.items.indexOf(now.item) + 1];
+  if (now.group.seq && next) {
+    play(now.sutra, now.group, next, true);
+    const row = [...$("list").querySelectorAll("button")].find(b => b.item === next);
+    if (row) $("list").scrollTop = row.offsetTop - $("list").offsetTop - 60;
+  }
+});
+
+$("sutras").append(...GROUPS.flatMap(g => {
+  const h = document.createElement("h2"), grid = document.createElement("div");
+  h.textContent = g.name;
+  grid.className = "grid";
+  grid.append(...g.sutras.map(s => {
+    const b = document.createElement("button");
+    b.textContent = s.name;
+    b.dataset.key = s.key;
+    b.onclick = () => { open(s, "读诵", true); toPlayer(); };
+    return b;
+  }));
+  return [h, grid];
+}));
+function fromHash() {
+  const [key, sub] = location.hash.slice(1).split("/");
+  open(SUTRAS.find(s => s.key === key) || SUTRAS[0], sub === "jiangjie" ? "讲解" : "读诵", false);
+}
+addEventListener("hashchange", fromHash);
+fromHash();
+</script>
+</body>
+</html>
