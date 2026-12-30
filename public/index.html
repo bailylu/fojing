@@ -49,8 +49,10 @@
   body.full .totop { display:none; }
 
   .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
-  .grid button { min-height:76px; font-size:26px; font-family:"Songti SC","Noto Serif SC",SimSun,serif; font-weight:700; }
-  .grid button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; }
+  .grid button { display:flex; flex-direction:column; padding:0; overflow:hidden; font-size:26px; font-family:"Songti SC","Noto Serif SC",SimSun,serif; font-weight:700; }
+  .grid img { display:block; width:100%; aspect-ratio:320/220; }
+  .grid span { width:100%; padding:7px 4px; }
+  .grid button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#fff; box-shadow:0 0 0 4px var(--on); }
   .list { position:relative; max-height:460px; overflow-y:auto; padding:0 10px; border:2px solid var(--line); border-radius:10px; background:#eae7da; }
   .list h3 { position:sticky; top:0; z-index:1; margin:0 -10px 10px; padding:10px 16px; background:#dcd8c5; font-size:22px; }
   .eps { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--w)),1fr)); gap:10px; margin-bottom:10px; }
@@ -340,7 +342,11 @@ $("sutras").append(...GROUPS.flatMap(g => {
   grid.className = "grid";
   grid.append(...g.sutras.map(s => {
     const b = document.createElement("button");
-    b.textContent = s.name;
+    const img = document.createElement("img"), name = document.createElement("span");
+    img.src = `pics/${s.key}.svg`;
+    img.alt = "";
+    name.textContent = s.name;
+    b.append(img, name);
     b.dataset.key = s.key;
     b.onclick = () => choose(now.sutra === s ? now : resumeOf(s));
     return b;
