@@ -196,6 +196,11 @@ let started = false;   // 当前这集真的播起来过，才认它的“结束
 let playing = false;
 let failed = 0;        // 连续打不开的集数
 let savedAt = 0, watchdog;
+let at = 0;            // 当前这集放到第几秒
+let played = false;    // 这一集本次放出来过：中途断了就原处接着放，不跳集
+let tries = 0, triedAt = 0, retryTimer = 0;
+let broken = false;    // 熄屏时断了，等用户回来点“继续播放”再接
+const TOUCH = matchMedia("(pointer: coarse)").matches;
 
 const PAUSED = "已暂停，点“继续播放”接着听";
 const send = msg => $("player").contentWindow.postMessage(JSON.stringify(msg), YT);
@@ -214,8 +219,13 @@ function setNow(q) {
   const row = $("list").querySelector("[aria-pressed=true]");
   $("list").scrollTop = row.offsetTop - $("list").querySelector("h3").offsetHeight - 10;
 }
-function load(q, message) {
+function load(q, message, again = false) {
   const t = startAt(q);
+  clearTimeout(retryTimer);
+  retryTimer = 0;
+  broken = false;
+  at = t;
+  if (!again) { tries = 0; played = false; }
   setNow(q);
   save(t);
   $("start").hidden = true;
@@ -231,6 +241,37 @@ function load(q, message) {
     if (ready) toast("如果还没有声音，请点一下画面中间的播放按钮", 9000);
     else cannotOpen();
   }, ready ? 12000 : 20000);
+}
+// 断了就在原处接着放：先在原播放器里重试，不行再重开播放器。
+const WAITS = [1500, 4000, 8000, 15000];
+function retry() {
+  const q = now;
+  if (tries >= WAITS.length) {
+    if (played) return cannotOpen();
+    return skip();
+  }
+  toast("网络不太稳，马上接着放，请稍等", 0);
+  triedAt = at;
+  retryTimer = setTimeout(() => {
+    if (tries > 2) ready = false;
+    load(q, "网络不太稳，正在接着放，请稍等", true);
+  }, WAITS[tries++]);
+}
+// 视频被删或不让播才换下一集；连着 3 集都不行多半是网络问题，停下来问一声。
+function skip() {
+  if (++failed >= 3) return cannotOpen();
+  const q = step(1);
+  load(q, `这一集打不开，换下一集：${nameOf(q)}`);
+}
+function onPlayerError(code) {
+  if (retryTimer || broken) return;
+  clearTimeout(watchdog);
+  if (!played && [2, 100, 101, 150].includes(code)) return skip();
+  if (started) save(at);
+  playing = false;
+  $("pause").textContent = "继续播放";
+  if (document.hidden) broken = true;
+  else retry();
 }
 function cannotOpen() {
   toast("");
@@ -259,6 +300,7 @@ $("prev").onclick = () => { const q = step(-1); enterFull(); load(q, `上一集�
 $("next").onclick = () => { const q = step(1); enterFull(); load(q, `下一集：${nameOf(q)}`); };
 $("pause").onclick = () => {
   if (playing) { command("pauseVideo"); toast(PAUSED); }
+  else if (broken) { enterFull(); load(now, "正在接着放，请稍等", true); }
   else { enterFull(); command("playVideo"); toast("继续播放"); }
 };
 $("full").onclick = () => {
@@ -286,18 +328,14 @@ addEventListener("message", e => {
   if (e.origin !== YT || e.source !== $("player").contentWindow) return;
   let d; try { d = JSON.parse(e.data); } catch { return; }
   ready = true;
-  if (d.event === "onError") {
-    // 视频被删或打不开就跳过；连着 3 集都不行多半是网络问题，停下来问一声。
-    if (++failed >= 3) return cannotOpen();
-    const q = step(1);
-    return load(q, `这一集打不开，换下一集：${nameOf(q)}`);
-  }
+  if (d.event === "onError") return onPlayerError(Number(d.info?.errorCode ?? d.info));
   const state = d.event === "onStateChange" ? d.info : d.event === "infoDelivery" ? d.info?.playerState : undefined;
   if (state === 1) {
     failed = 0;
     if (!started) toast(`正在播放 ${nameOf(now)}`);
     else if (!playing && $("toast").textContent === PAUSED) toast("继续播放");
-    started = playing = true;
+    started = playing = played = true;
+    if (TOUCH && document.hidden) command("pauseVideo");
     $("pause").textContent = "暂停";
   }
   if (state === 2 && started) {
@@ -312,7 +350,22 @@ addEventListener("message", e => {
     return load(q, `这一集放完了，接着放：${nameOf(q)}`);
   }
   const t = d.event === "infoDelivery" ? d.info?.currentTime : 0;
-  if (playing && t && Date.now() - savedAt > 5000) { savedAt = Date.now(); save(t); }
+  if (playing && t) {
+    at = t;
+    if (tries && at > triedAt + 20) tries = 0;
+    if (Date.now() - savedAt > 5000) { savedAt = Date.now(); save(t); }
+  }
+});
+
+// 手机、平板熄屏或切走时自动暂停并记住位置，回来点“继续播放”从原处接着放。
+document.addEventListener("visibilitychange", () => {
+  if (!TOUCH) return;
+  if (document.hidden) {
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; broken = true; }
+    if (!playing) return;
+    save(at);
+    command("pauseVideo");
+  } else if (broken || (started && !playing)) toast(PAUSED, 9000);
 });
 
 /* ---------- 选经和选集 ---------- */
