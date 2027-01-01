@@ -214,6 +214,8 @@ let savedAt = 0, watchdog;
 let at = 0;            // 当前这集放到第几秒
 let played = false;    // 这一集本次放出来过：中途断了就原处接着放，不跳集
 let tries = 0, triedAt = 0, retryTimer = 0;
+let goal = null;       // 刚拖到的位置，播放器还没到那里之前以它为准
+let buffering = false, movedAt = 0, loadedPart = 0, lastTime = 0;  // 转圈时用来判断是不是卡死了
 let broken = false;    // 熄屏时断了，等用户回来点“继续播放”再接
 const TOUCH = matchMedia("(pointer: coarse)").matches;
 
@@ -238,7 +240,8 @@ function load(q, message, again = false) {
   const t = startAt(q);
   clearTimeout(retryTimer);
   retryTimer = 0;
-  broken = false;
+  broken = buffering = false;
+  goal = null;
   at = t;
   if (!again) { tries = 0; played = false; }
   setNow(q);
@@ -260,19 +263,30 @@ function load(q, message, again = false) {
 }
 // 断了就在原处接着放：先在原播放器里重试，不行再重开播放器。
 const WAITS = [1500, 4000, 8000, 15000];
-function retry() {
+function retry(stuck = false) {
   const q = now;
   if (tries >= WAITS.length) {
-    if (played) return cannotOpen();
+    if (played || stuck) return cannotOpen();
     return skip();
   }
   toast("网络不太稳，马上接着放，请稍等", 0);
   triedAt = at;
   retryTimer = setTimeout(() => {
-    if (tries > 2) ready = false;
+    // 卡死的播放器再发命令常常没用，第二次起就重开一个。
+    if (tries > (stuck ? 1 : 2)) ready = false;
     load(q, "网络不太稳，正在接着放，请稍等", true);
-  }, WAITS[tries++]);
+  }, stuck ? 300 : WAITS[tries]);
+  tries++;
 }
+// 一直转圈又没有新内容进来：播放器不会报错，只能自己发现，再从原处重新加载。
+const STUCK = 12000;
+setInterval(() => {
+  if (!buffering || dragging || retryTimer || broken || document.hidden || !$("mask").hidden) { movedAt = Date.now(); return; }
+  if (Date.now() - movedAt < STUCK) return;
+  buffering = playing = false;
+  save(at);
+  retry(true);
+}, 1000);
 // 视频被删或不让播才换下一集；连着 3 集都不行多半是网络问题，停下来问一声。
 function skip() {
   if (++failed >= 3) return cannotOpen();
@@ -314,7 +328,9 @@ function showTime(t) {
 function seekTo(t) {
   // 留 5 秒，免得拖到头直接跳到下一集。
   at = Math.max(0, Math.min(t, now.item.sec - 5));
-  seekedAt = Date.now();
+  seekedAt = movedAt = Date.now();
+  goal = at;
+  tries = 0;
   save(at);
   showTime(at);
   if (broken) return;
@@ -397,6 +413,13 @@ addEventListener("message", e => {
   ready = true;
   if (d.event === "onError") return onPlayerError(Number(d.info?.errorCode ?? d.info));
   const state = d.event === "onStateChange" ? d.info : d.event === "infoDelivery" ? d.info?.playerState : undefined;
+  if (state !== undefined && state !== null) {
+    if (state === 3 && !buffering) movedAt = Date.now();
+    buffering = state === 3;
+  }
+  const part = d.info?.videoLoadedFraction;
+  if (part !== undefined && part !== loadedPart) { loadedPart = part; movedAt = Date.now(); }
+  if (d.info?.currentTime && d.info.currentTime !== lastTime) { lastTime = d.info.currentTime; movedAt = Date.now(); }
   if (state === 1) {
     failed = 0;
     if (!started) toast(`正在播放 ${nameOf(now)}`);
@@ -417,8 +440,9 @@ addEventListener("message", e => {
     return load(q, `这一集放完了，接着放：${nameOf(q)}`);
   }
   const t = d.event === "infoDelivery" ? d.info?.currentTime : 0;
-  // 刚拖完的一两秒里，播放器还会报旧位置，不理它。
-  if (started && t && !dragging && Date.now() - seekedAt > 1500) {
+  // 刚拖完时播放器还会报旧位置，等它到了拖到的地方（或确实在别处放着）再跟着走。
+  if (t && goal !== null && (Math.abs(t - goal) < 10 && Date.now() - seekedAt > 1500 || playing && !buffering && Date.now() - seekedAt > 8000)) goal = null;
+  if (started && t && !dragging && goal === null) {
     at = t;
     showTime(t);
   }
