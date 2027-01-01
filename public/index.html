@@ -38,6 +38,12 @@
   .start:focus-visible { outline-offset:-8px; }
   .start b { display:inline-block; padding:14px 38px; border-radius:999px; background:#fffdf7; color:#1d2621; font-size:32px; }
   .start span { display:block; margin-top:12px; }
+  .seek { display:flex; align-items:center; gap:12px; margin-top:8px; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .track { position:relative; flex:1; height:52px; cursor:pointer; touch-action:none; -webkit-user-select:none; user-select:none; }
+  .track input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; pointer-events:none; }
+  .track i { position:absolute; left:0; right:0; top:20px; height:12px; border-radius:6px; background:linear-gradient(to right,var(--on) var(--p,0%),#c4c5b6 var(--p,0%)); }
+  .track b { position:absolute; left:var(--p,0%); top:8px; width:36px; height:36px; margin-left:-18px; border:4px solid #fff; border-radius:50%; background:var(--on); box-shadow:0 1px 6px #0007; }
+  .track input:focus-visible ~ b { outline:4px solid #b9832f; }
   .bar { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
   .bar button { min-height:64px; padding:0 2px; font-weight:700; white-space:nowrap; font-size:clamp(18px,5vw,24px); }
   .now { margin:14px 0 0; font-weight:700; overflow-wrap:anywhere; }
@@ -46,6 +52,9 @@
   body.full .stage { position:fixed; inset:0; z-index:10; margin:0; display:flex; flex-direction:column; background:#000; }
   body.full .screen { flex:1; min-height:0; aspect-ratio:auto; border-radius:0; background:#000; }
   body.full .bar { margin:0; padding:8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); background:#000; }
+  body.full .seek { margin:0; padding:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); background:#000; color:#fff; }
+  body.full .track i { background:linear-gradient(to right,#6fb58f var(--p,0%),#5a5a5a var(--p,0%)); }
+  body.full .toast { bottom:calc(150px + env(safe-area-inset-bottom)); }
   body.full .totop { display:none; }
 
   .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
@@ -72,7 +81,8 @@
   @media (max-width:800px) { .grid { grid-template-columns:repeat(3,1fr); } }
   @media (max-width:520px) { .grid { grid-template-columns:repeat(2,1fr); } .toast { font-size:21px; } }
   @media (max-height:480px) {
-    body.full .bar button { min-height:52px; }
+    body.full .bar button { min-height:48px; }
+    body.full .track { height:44px; } body.full .track i { top:16px; } body.full .track b { top:4px; }
     body.full .toast { top:8px; bottom:auto; padding:5px 18px; font-size:19px; border-width:2px; }
     .box { padding:14px 20px; } .box p { margin-bottom:8px; font-size:21px; }
     .box div { display:flex; flex-direction:row-reverse; gap:12px; } .box button { min-height:58px; }
@@ -86,6 +96,11 @@
     <div class="screen">
       <iframe id="player" title="佛经讲解播放器" allow="autoplay; encrypted-media; picture-in-picture" hidden></iframe>
       <button id="start" class="start"><b id="startWord">开始播放</b><span id="startName"></span></button>
+    </div>
+    <div class="seek" id="seek" hidden>
+      <span id="nowTime">0:00</span>
+      <div class="track" id="track"><input id="range" type="range" min="0" value="0" step="10" aria-label="播放进度"><i></i><b></b></div>
+      <span id="allTime">0:00</span>
     </div>
     <div class="bar" id="bar" hidden>
       <button id="prev">上一集</button>
@@ -229,7 +244,8 @@ function load(q, message, again = false) {
   setNow(q);
   save(t);
   $("start").hidden = true;
-  $("player").hidden = $("bar").hidden = $("nowLine").hidden = false;
+  $("player").hidden = $("bar").hidden = $("seek").hidden = $("nowLine").hidden = false;
+  showTime(t);
   $("pause").textContent = "暂停";
   toast(message || `正在打开 ${nameOf(q)}，请稍等`, 0);
   // 已经打开过就在同一个播放器里换片，手机上不会被拦自动播放，全屏也不会退出。
@@ -279,6 +295,57 @@ function cannotOpen() {
   ask({ title: "视频打不开", text: "可能是网络断了，或者您所在的地方看不了 YouTube。\n请检查网络，再试一次。", yes: "再试一次", no: "先不听了" },
     () => { failed = 0; ready = false; playByHand(now); }, leaveFull);
 }
+
+/* ---------- 进度条 ---------- */
+const clock = s => {
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), pad = n => String(n).padStart(2, "0");
+  return (h ? h + ":" + pad(m) : m) + ":" + pad(Math.floor(s % 60));
+};
+let dragging = false, seekedAt = 0;
+function showTime(t) {
+  const all = now.item.sec;
+  $("range").max = all;
+  $("range").value = t;
+  $("range").setAttribute("aria-valuetext", clock(t));
+  $("track").style.setProperty("--p", Math.min(100, t / all * 100) + "%");
+  $("nowTime").textContent = clock(t);
+  $("allTime").textContent = clock(all);
+}
+function seekTo(t) {
+  // 留 5 秒，免得拖到头直接跳到下一集。
+  at = Math.max(0, Math.min(t, now.item.sec - 5));
+  seekedAt = Date.now();
+  save(at);
+  showTime(at);
+  if (broken) return;
+  command("seekTo", at, true);
+  toast(`从 ${clock(at)} 接着放`, 3000);
+}
+const pointTime = e => {
+  const box = $("track").getBoundingClientRect();
+  return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * now.item.sec;
+};
+$("track").onpointerdown = e => {
+  if (!started) return toast("视频还在打开，请稍等");
+  e.preventDefault();
+  $("track").setPointerCapture(e.pointerId);
+  dragging = true;
+  $("track").onpointermove(e);
+};
+$("track").onpointermove = e => {
+  if (!dragging) return;
+  const t = pointTime(e);
+  showTime(t);
+  toast(`放到 ${clock(t)}`, 0);
+};
+$("track").onpointerup = e => {
+  if (!dragging) return;
+  dragging = false;
+  seekTo(pointTime(e));
+};
+$("track").onpointercancel = () => { if (dragging) { dragging = false; showTime(at); toast(""); } };
+$("range").oninput = () => { if (started) seekTo(Number($("range").value)); };
+
 function playByHand(q) { enterFull(); load(q); }
 function step(n) { return QUEUE[(QUEUE.indexOf(now) + n + QUEUE.length) % QUEUE.length]; }
 
@@ -350,10 +417,14 @@ addEventListener("message", e => {
     return load(q, `这一集放完了，接着放：${nameOf(q)}`);
   }
   const t = d.event === "infoDelivery" ? d.info?.currentTime : 0;
-  if (playing && t) {
+  // 刚拖完的一两秒里，播放器还会报旧位置，不理它。
+  if (started && t && !dragging && Date.now() - seekedAt > 1500) {
     at = t;
+    showTime(t);
+  }
+  if (playing && t) {
     if (tries && at > triedAt + 20) tries = 0;
-    if (Date.now() - savedAt > 5000) { savedAt = Date.now(); save(t); }
+    if (Date.now() - savedAt > 5000) { savedAt = Date.now(); save(at); }
   }
 });
 
